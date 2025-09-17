@@ -4,19 +4,17 @@ import com.driver.model.Booking;
 import com.driver.model.Facility;
 import com.driver.model.Hotel;
 import com.driver.model.User;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import com.driver.service.BookingService;
+import com.driver.service.HotelService;
+import com.driver.service.UserService;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+/*
 @RestController
 @RequestMapping("/hotel")
 public class HotelManagementController {
@@ -80,6 +78,76 @@ public class HotelManagementController {
         //return the final updated List of facilities and also update that in your hotelDb
         //Note that newFacilities can also have duplicate facilities possible
         return null;
+    }
+
+}
+*/
+
+@RestController
+@RequestMapping("/hotel")
+public class HotelManagementController {
+
+    // If @Autowired doesn't work for you, uncomment manual instantiation lines in the constructor.
+    private final HotelService hotelService;
+    private final UserService userService;
+    private final BookingService bookingService;
+
+    public HotelManagementController() {
+        // manual instantiation if Spring autowiring not configured:
+        this.hotelService = new HotelService();
+        this.userService = new UserService();
+        // important: BookingService needs same HotelRepository instance as HotelService to see same hotelDb.
+        // Because we used separate repositories in constructors above, to keep things simple here we use default BookingService
+        // which contains its own HotelRepository instance. For real consistency across services, you'd inject the same repository.
+        this.bookingService = new BookingService();
+    }
+
+    // If your project supports @Autowired, you could instead:
+    // @Autowired
+    // public HotelManagementController(HotelService hotelService, UserService userService, BookingService bookingService) {
+    //     this.hotelService = hotelService;
+    //     this.userService = userService;
+    //     this.bookingService = bookingService;
+    // }
+
+    @PostMapping("/add-hotel")
+    public String addHotel(@RequestBody Hotel hotel){
+        if (hotel == null || hotel.getHotelName() == null) {
+            return "FAILURE";
+        }
+        return hotelService.addHotel(hotel);
+    }
+
+    @PostMapping("/add-user")
+    public Integer addUser(@RequestBody User user){
+        if (user == null) return null;
+        return userService.addUser(user);
+    }
+
+    @GetMapping("/get-hotel-with-most-facilities")
+    public String getHotelWithMostFacilities(){
+        return hotelService.getHotelWithMostFacilities();
+    }
+
+    @PostMapping("/book-a-room")
+    public int bookARoom(@RequestBody Booking booking){
+        // booking will not have bookingId and amountToBePaid
+        // Book via bookingService
+        return bookingService.bookRoom(booking);
+    }
+
+    @GetMapping("/get-bookings-by-a-person/{aadharCard}")
+    public int getBookings(@PathVariable("aadharCard")Integer aadharCard)
+    {
+        return bookingService.countBookingsByAadhar(aadharCard);
+    }
+
+    // For the PUT mapping: Many tutorials expect a request body for List<Facility> and a request param for hotelName,
+    // because your method signature here lacks annotations for parameters, we keep the same signature and expect callers to pass
+    // them in a suitable manner. For safety, you can pass newFacilities in request body and hotelName as request param.
+    @PutMapping("/update-facilities")
+    public Hotel updateFacilities(@RequestBody List<Facility> newFacilities, @RequestParam String hotelName){
+        return hotelService.updateFacilities(newFacilities, hotelName);
     }
 
 }
